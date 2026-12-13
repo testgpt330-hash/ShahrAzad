@@ -1,0 +1,54 @@
+
+name: Build ShahrAzad APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract project
+        run: |
+          unzip -q ShahrAzadAndroid_cloud_build.zip -d extracted
+
+      - name: Configure Kotlin
+        working-directory: extracted/ShahrAzadAndroid
+        run: |
+          sed -i "/id 'com.android.application' apply false/a\\    id 'org.jetbrains.kotlin.android' version '2.0.21' apply false" build.gradle
+          sed -i "/id 'com.android.application'/a\\    id 'org.jetbrains.kotlin.android'" app/build.gradle
+
+      - name: Build APK
+        working-directory: extracted/ShahrAzadAndroid
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShahrAzad-APK
+          path: extracted/ShahrAzadAndroid/app/build/outputs/apk/debug/app-debug.apk
+          
